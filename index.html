@@ -28,6 +28,57 @@
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
+
+<!-- TASKORA AUTHENTICATION -->
+<div id="authScreen" class="auth-screen">
+  <div class="auth-card">
+    <h1 class="auth-logo">TASKORA</h1>
+    <p class="auth-subtitle">Your personal productivity workspace.</p>
+
+    <div class="auth-tabs">
+      <button type="button" id="loginTab" class="auth-tab active">
+        Login
+      </button>
+      <button type="button" id="registerTab" class="auth-tab">
+        Register
+      </button>
+    </div>
+
+    <form id="loginForm">
+      <h2>Welcome Back</h2>
+      <p>Login to continue your workspace.</p>
+
+      <label for="loginEmail">Email</label>
+      <input id="loginEmail" type="email" required placeholder="Enter your email">
+
+      <label for="loginPassword">Password</label>
+      <input id="loginPassword" type="password" required placeholder="Enter your password">
+
+      <button type="submit" class="btn btn-primary">Login</button>
+    </form>
+
+    <form id="registerForm" class="hidden">
+      <h2>Create Account</h2>
+      <p>Start organizing your productivity.</p>
+
+      <label for="registerName">Full Name</label>
+      <input id="registerName" type="text" required maxlength="40" placeholder="Enter your name">
+
+      <label for="registerEmail">Email</label>
+      <input id="registerEmail" type="email" required placeholder="Enter your email">
+
+      <label for="registerPassword">Password</label>
+      <input id="registerPassword" type="password" required minlength="8" placeholder="Minimum 8 characters">
+
+      <button type="submit" class="btn btn-primary">Create Account</button>
+    </form>
+
+    <p id="authMessage" role="alert"></p>
+  </div>
+</div>
+<!-- END AUTHENTICATION -->
+
+
     <!-- Mobile Sidebar Backdrop -->
     <div id="sidebarBackdrop" class="sidebar-backdrop" aria-hidden="true"></div>
 
@@ -122,15 +173,23 @@
         </div>
 
         <!-- Sidebar Footer: Personalization Entry -->
-        <div class="sidebar-footer">
-          <button type="button" id="openPreferencesBtn" class="user-profile-btn">
-            <div id="userAvatarInitials" class="user-avatar">AK</div>
-            <div class="user-info">
-              <span id="sidebarUserName" class="user-name-display">Alex</span>
-              <span class="user-sub-display">Preferences &amp; themes</span>
-            </div>
-          </button>
-        </div>
+        
+<div class="sidebar-footer">
+  <button type="button" id="openPreferencesBtn" class="user-profile-btn">
+    <div id="userAvatarInitials" class="user-avatar">AK</div>
+    <div class="user-info">
+      <span id="sidebarUserName" class="user-name-display">Alex</span>
+      <span class="user-sub-display">Preferences &amp; themes</span>
+    </div>
+  </button>
+
+  <!-- Logout Button -->
+  <button type="button" id="logoutBtn" class="logout-btn">
+    <span>↪</span>
+    <span>Logout</span>
+  </button>
+</div>
+
       </aside>
 
       <!-- =================================================================

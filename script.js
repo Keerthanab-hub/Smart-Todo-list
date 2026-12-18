@@ -1,3 +1,272 @@
+
+// ========================================
+// TASKORA AUTHENTICATION CONFIGURATION
+// ========================================
+
+const API_BASE_URL = "http://localhost:5000/api";
+
+const AUTH_TOKEN_KEY = "taskora_auth_token";
+
+const authScreen = document.getElementById("authScreen");
+const loginForm = document.getElementById("loginForm");
+const registerForm = document.getElementById("registerForm");
+
+const loginTab = document.getElementById("loginTab");
+const registerTab = document.getElementById("registerTab");
+
+const authMessage = document.getElementById("authMessage");
+
+// Switch to Login
+loginTab.addEventListener("click", () => {
+  loginForm.classList.remove("hidden");
+  registerForm.classList.add("hidden");
+
+  loginTab.classList.add("active");
+  registerTab.classList.remove("active");
+
+  authMessage.textContent = "";
+});
+
+// Switch to Register
+registerTab.addEventListener("click", () => {
+  registerForm.classList.remove("hidden");
+  loginForm.classList.add("hidden");
+
+  registerTab.classList.add("active");
+  loginTab.classList.remove("active");
+
+  authMessage.textContent = "";
+});
+
+// Backend API helper
+async function authAPI(endpoint, data) {
+  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify(data)
+  });
+
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(result.message || "Authentication failed");
+  }
+
+  return result;
+}
+
+// ========================================
+// LOGIN FUNCTIONALITY
+// ========================================
+
+loginForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+
+  const email = document.getElementById("loginEmail").value.trim();
+  const password = document.getElementById("loginPassword").value;
+
+  const submitButton = loginForm.querySelector('button[type="submit"]');
+
+  try {
+    submitButton.disabled = true;
+    authMessage.textContent = "Logging in...";
+
+    const result = await authAPI("/auth/login", {
+      email,
+      password
+    });
+
+    sessionStorage.setItem(AUTH_TOKEN_KEY, result.token);
+
+    authMessage.textContent = "Login successful!";
+    authMessage.style.color = "green";
+
+    initializeDashboard(result.user?.name);
+
+
+    if (result.user?.name) {
+      document.getElementById("sidebarUserName").textContent = result.user.name;
+      document.getElementById("userAvatarInitials").textContent =
+        result.user.name.slice(0, 2).toUpperCase();
+      document.getElementById("homeGreeting").textContent =
+        `Welcome, ${result.user.name}`;
+    }
+
+  } catch (error) {
+    authMessage.textContent = error.message;
+    authMessage.style.color = "#c04b4b";
+  } finally {
+    submitButton.disabled = false;
+  }
+});
+
+
+// ========================================
+// REGISTER FUNCTIONALITY
+// ========================================
+
+registerForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+
+  const name = document.getElementById("registerName").value.trim();
+  const email = document.getElementById("registerEmail").value.trim();
+  const password = document.getElementById("registerPassword").value;
+
+  const submitButton = registerForm.querySelector('button[type="submit"]');
+
+  try {
+    submitButton.disabled = true;
+    authMessage.textContent = "Creating your account...";
+
+    const result = await authAPI("/auth/register", {
+      name,
+      email,
+      password
+    });
+
+    sessionStorage.setItem(AUTH_TOKEN_KEY, result.token);
+
+    authMessage.textContent = "Account created successfully!";
+    authMessage.style.color = "green";
+
+    initializeDashboard(result.user?.name);
+
+    if (result.user?.name) {
+      document.getElementById("sidebarUserName").textContent = result.user.name;
+      document.getElementById("userAvatarInitials").textContent =
+        result.user.name.slice(0, 2).toUpperCase();
+      document.getElementById("homeGreeting").textContent =
+        `Welcome, ${result.user.name}`;
+    }
+
+  } catch (error) {
+    authMessage.textContent = error.message;
+    authMessage.style.color = "#c04b4b";
+  } finally {
+    submitButton.disabled = false;
+  }
+});
+
+// ========================================
+// CHECK EXISTING LOGIN SESSION
+// ========================================
+
+async function checkAuthSession() {
+  const token = sessionStorage.getItem(AUTH_TOKEN_KEY);
+
+  if (!token) {
+    authScreen.style.display = "flex";
+
+    const appShell = document.querySelector(".app-shell");
+    if (appShell) appShell.style.display = "none";
+
+    return false;
+  }
+
+  try {
+    const response = await fetch(`${API_BASE_URL}/auth/me`, {
+      headers: {
+        Authorization: `Bearer ${token}`
+      }
+    });
+
+    if (!response.ok) {
+      throw new Error("Session expired");
+    }
+
+    const result = await response.json();
+
+
+
+    if (result.user?.name) {
+      document.getElementById("sidebarUserName").textContent =
+        result.user.name;
+
+      document.getElementById("userAvatarInitials").textContent =
+        result.user.name.slice(0, 2).toUpperCase();
+
+      document.getElementById("homeGreeting").textContent =
+        `Welcome, ${result.user.name}`;
+    }
+    initializeDashboard(result.user?.name);
+
+    return true;
+
+  } catch (error) {
+    sessionStorage.removeItem(AUTH_TOKEN_KEY);
+    authScreen.style.display = "flex";
+
+    const appShell = document.querySelector(".app-shell");
+    if (appShell) appShell.style.display = "none";
+
+    return false;
+  }
+}
+// ========================================
+// INITIALIZE DASHBOARD ONLY ONCE
+// ========================================
+
+let dashboardInitialized = false;
+
+function initializeDashboard(userName) {
+  if (dashboardInitialized) return;
+
+  loadFromStorage();
+
+  if (userName) {
+    state.preferences.userName = userName;
+  }
+
+  applyTheme(state.preferences.theme);
+  bindEvents();
+  renderAllViews();
+
+  dashboardInitialized = true;
+
+  authScreen.style.display = "none";
+
+  const appShell = document.querySelector(".app-shell");
+  if (appShell) appShell.style.display = "";
+}
+// ========================================
+// LOGOUT FUNCTIONALITY
+// ========================================
+
+const logoutBtn = document.getElementById("logoutBtn");
+
+if (logoutBtn) {
+  logoutBtn.addEventListener("click", () => {
+
+    sessionStorage.removeItem(AUTH_TOKEN_KEY);
+
+    dashboardInitialized = false;
+
+    // Clear login and register fields
+    loginForm.reset();
+    registerForm.reset();
+
+    // Hide dashboard immediately
+    const appShell = document.querySelector(".app-shell");
+    if (appShell) {
+      appShell.style.display = "none";
+    }
+
+    // Show login screen
+    authScreen.style.display = "flex";
+
+    loginForm.classList.remove("hidden");
+    registerForm.classList.add("hidden");
+
+    loginTab.classList.add("active");
+    registerTab.classList.remove("active");
+
+    authMessage.textContent = "";
+
+  });
+}
+
 /* ==========================================================================
    TASKORA — Vanilla JavaScript Application Logic
    All data is persisted locally using the browser's LocalStorage API.
@@ -759,11 +1028,10 @@ function renderMyTasks() {
           class="task-checkbox ${isCompleted ? 'checked' : ''}"
           aria-label="${isCompleted ? 'Mark incomplete' : 'Mark completed'}"
         >
-          ${
-            isCompleted
-              ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg>'
-              : ''
-          }
+          ${isCompleted
+        ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg>'
+        : ''
+      }
         </button>
 
         <div class="task-body">
@@ -1069,11 +1337,10 @@ function renderSelectedDateTasks() {
     row.innerHTML = `
       <div class="compact-task-left">
         <button type="button" class="task-checkbox ${isCompleted ? 'checked' : ''}" aria-label="Toggle completion">
-          ${
-            isCompleted
-              ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg>'
-              : ''
-          }
+          ${isCompleted
+        ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg>'
+        : ''
+      }
         </button>
         <span class="compact-task-title ${isCompleted ? 'completed' : ''}">${escapeHTML(task.title)}</span>
       </div>
@@ -1682,9 +1949,12 @@ function bindEvents() {
 }
 
 /* ---------- 17. App Bootstrap ---------- */
-document.addEventListener('DOMContentLoaded', () => {
-  loadFromStorage();
-  applyTheme(state.preferences.theme);
-  bindEvents();
-  renderAllViews();
+document.addEventListener("DOMContentLoaded", async () => {
+  const appShell = document.querySelector(".app-shell");
+
+  if (appShell) appShell.style.display = "none";
+
+  authScreen.style.display = "flex";
+
+  await checkAuthSession();
 });
